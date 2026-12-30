@@ -1,3 +1,4 @@
+"""Configurações que podem variar de um ambiente para outro."""
 
 from functools import lru_cache
 from pathlib import Path
@@ -8,11 +9,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 BASE_DIR = Path(__file__).resolve().parents[2]
 
 class Settings(BaseSettings):
-    APP_NAME: str = "StockLog"
-    APP_VERSION: str = "0.1.0"
+    """Valores locais, normalmente definidos em backend/.env."""
+
     APP_ENV: str = "development"
     APP_DEBUG: bool = False
-
     DATABASE_URL: str = ""
 
     
@@ -25,4 +25,5 @@ class Settings(BaseSettings):
 
 @lru_cache
 def get_settings() -> Settings:
+    """Carrega as configurações uma vez e reutiliza o resultado."""
     return Settings()

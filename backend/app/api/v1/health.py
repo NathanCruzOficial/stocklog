@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 
-router = APIRouter(tags=["Health"])
+health_router = APIRouter(tags=["Health"])
 
 DEFAULT_HEALTH_CHECK_RESPONSE: dict[int | str, dict[str, Any]] = {
     503: {
@@ -23,7 +23,7 @@ DEFAULT_HEALTH_CHECK_RESPONSE: dict[int | str, dict[str, Any]] = {
     }
 }
 
-@router.get("/health/ready", responses=DEFAULT_HEALTH_CHECK_RESPONSE)
+@health_router.get("/health/", responses=DEFAULT_HEALTH_CHECK_RESPONSE)
 def readiness_check(db: Annotated[Session, Depends(get_db)]):
     try:
         db.execute(text("SELECT 1"))
