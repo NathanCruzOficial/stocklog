@@ -60,7 +60,12 @@ StockLog/
 │   │   │   ├── session.py           # Sessões SQLAlchemy
 │   │   │   └── base.py              # Registro da Base declarativa
 │   │   │
-│   │   ├── models/                  # Modelos das tabelas
+│   │   ├── features/                # Domínios do sistema
+│   │   │   ├── users/models.py      # Contas globais de usuário
+│   │   │   ├── companies/models.py  # Dados das empresas
+│   │   │   └── memberships/         # Vínculos, papéis e permissões
+│   │   │       ├── models.py
+│   │   │       └── permissions.py
 │   │   ├── schemas/                 # Schemas Pydantic
 │   │   ├── repositories/            # Consultas e persistência
 │   │   ├── services/                # Regras de negócio
@@ -91,7 +96,9 @@ StockLog/
 │   │   ├── components/              # Componentes reutilizáveis
 │   │   ├── features/                # Funcionalidades organizadas por domínio
 │   │   │   ├── auth/                # Autenticação
-│   │   │   ├── users/               # Usuários e permissões
+│   │   │   ├── users/               # Contas globais e dados de login
+│   │   │   ├── companies/           # Cadastro das empresas
+│   │   │   ├── memberships/         # Vínculos, cargos e permissões por empresa
 │   │   │   ├── products/            # Produtos
 │   │   │   ├── inventory/           # Estoque e movimentações
 │   │   │   ├── sales/               # Vendas e reservas
@@ -207,6 +214,30 @@ Exemplos:
 - StockMovement
 - Order
 - Listing
+
+### `app/features/users/`
+
+Mantém a conta global de cada pessoa: nome, CPF, e-mail de login e hash da senha. Uma conta pode existir sem vínculo com empresa. O modelo `User` não guarda cargo nem `company_id`, pois a mesma pessoa pode participar de várias empresas.
+
+### `app/features/companies/`
+
+Mantém os dados cadastrais da empresa. A participação de pessoas na empresa é consultada por seus vínculos, não por uma lista de usuários armazenada diretamente na empresa.
+
+### `app/features/memberships/`
+
+É o módulo responsável por ligar contas a empresas e controlar o acesso dentro de cada empresa. O modelo `CompanyMembership` registra um usuário, uma empresa, o papel (`owner` ou `employee`), o cargo e uma lista de permissões personalizadas.
+
+```text
+User 1 ─── N CompanyMembership N ─── 1 Company
+```
+
+Uma conta pode ter zero, um ou vários vínculos. O par usuário/empresa é único, então uma conta não ganha dois vínculos separados na mesma empresa. O papel `owner` representa o dono e recebe acesso completo à empresa; `employee` recebe somente as permissões salvas no vínculo. Exemplos de permissões futuras: `products.read` e `inventory.adjust`.
+
+Na migração, vínculos antigos serão copiados como `employee` sem permissões, pois o modelo anterior não registrava quem era dono nem quais acessos cada pessoa tinha. A promoção a `owner` deverá ser feita explicitamente quando o fluxo de administração for implementado.
+
+O módulo `memberships/permissions.py` contém `has_permission()`, uma verificação simples para as futuras rotas e serviços: dono tem acesso total; funcionário precisa ter a permissão solicitada no vínculo. A criação de contas e vínculos por telas de dono/RH será feita depois nos serviços e endpoints.
+
+Como `password_hash` pode ficar vazio, um dono ou RH pode cadastrar a conta e o vínculo antes da ativação do login. Quando a pessoa definir a senha, o sistema deve salvar somente o hash, nunca a senha em texto puro.
 
 ### `app/schemas/`
 

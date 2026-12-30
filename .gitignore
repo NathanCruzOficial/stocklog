@@ -26,6 +26,11 @@ share/python-wheels/
 *.egg
 MANIFEST
 
+# Configurações locais do banco: nunca versionar credenciais.
+config/database.json
+config/docker.env
+
+
 # PyInstaller
 #   Usually these files are written by a python script from a template
 #   before PyInstaller builds the exe, so as to inject date/other infos into it.
@@ -207,6 +212,11 @@ cython_debug/
 # .vscode/
 # Temporary file for partial code execution
 tempCodeRunnerFile.py
+
+# Configurações locais do banco: nunca versionar credenciais.
+config/database.json
+config/docker.env
+backend/.env
 
 # Ruff stuff:
 .ruff_cache/
