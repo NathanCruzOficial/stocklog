@@ -6,9 +6,8 @@ Importa os modelos para disponibilizá-los na metadata
 da classe Base utilizada pelo SQLAlchemy e Alembic.
 """
 
-# Modelos dos domínios
-from app.features.companies.models import Company
-from app.features.users.models import User
-
-# Os próximos modelos serão registrados aqui:
+# Imports para registrar as tabelas no Base.metadata usado pelo Alembic.
+from app.features.companies.models import Company  # noqa: F401
+from app.features.memberships.models import CompanyMembership  # noqa: F401
+from app.features.users.models import User  # noqa: F401
 

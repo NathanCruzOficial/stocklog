@@ -1,92 +1,35 @@
+"""Conta global usada para entrar no StockLog."""
 
-"""
-Modelo de usuário do StockLog.
+from typing import TYPE_CHECKING  # Evita importação circular usada só nas anotações.
 
-Define os dados de identificação, autenticação e vínculo
-do usuário com sua empresa.
-"""
+from sqlalchemy import String  # Tipo SQL usado nas colunas de texto.
+from sqlalchemy.orm import (  # Mapeamento e vínculo ORM.
+    Mapped,
+    mapped_column,
+    relationship,
+)
 
-# Imports
-import uuid
-from datetime import datetime
-from typing import TYPE_CHECKING
+from app.core.security import hash_password  # Gera o hash antes de a senha ser persistida.
+from app.db.base import Base  # Campos comuns e configuração declarativa do banco.
 
-from sqlalchemy import DateTime, ForeignKey, String, func
-from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column, relationship
-
-from app.db.base import Base
-
-# TYPE_CHECKING é utilizado para evitar importações circulares
 if TYPE_CHECKING:
-    from app.features.companies.models import Company
+    from app.features.memberships.models import CompanyMembership
 
-
-# Modelo
 class User(Base):
-    """Representa um usuário cadastrado no StockLog."""
+    """Identidade global; empresas e cargos ficam nos vínculos de empresa."""
 
     __tablename__ = "users"
 
-    # Identificação
-    id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        primary_key=True,
-        default=uuid.uuid4,
-    )
+    name: Mapped[str] = mapped_column(String(150), nullable=False)
+    cpf: Mapped[str] = mapped_column(String(11), unique=True, nullable=False)
+    email: Mapped[str] = mapped_column(String(254), unique=True, nullable=False)
+    password_hash: Mapped[str | None] = mapped_column(String(255))
+    memberships: Mapped[list["CompanyMembership"]] = relationship(back_populates="user", cascade="all, delete-orphan")  # noqa: E501
 
-    # Dados pessoais
-    name: Mapped[str] = mapped_column(
-        String(150),
-        nullable=False,
-    )
-
-    cpf: Mapped[str] = mapped_column(
-        String(11),
-        unique=True,
-        nullable=False,
-    )
-
-    # Dados de acesso
-    email: Mapped[str] = mapped_column(
-        String(254),
-        unique=True,
-        nullable=False,
-    )
-
-    password_hash: Mapped[str | None] = mapped_column(
-        String(255),
-        nullable=True,
-    )
-
-    # Dados profissionais
-    position: Mapped[str | None] = mapped_column(
-        String(100),
-        nullable=True,
-    )
-
-    # Relacionamento com empresa
-    company_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("companies.id"),
-        nullable=False,
-        index=True,
-    )
-
-    company: Mapped["Company"] = relationship(
-        back_populates="users",
-    )
-
-    # Datas de controle
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        server_default=func.now(),
-        nullable=False,
-    )
-
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True),
-        server_default=func.now(),
-        onupdate=func.now(),
-        nullable=False,
-    )
+    def __init__(self, name: str, cpf: str, email: str, password: str):  # noqa: E501
+        """Cria a conta sem exigir empresa; o hash pode ser definido na ativação."""
+        super().__init__()
+        self.name = name
+        self.cpf = cpf
+        self.email = email
+        self.password_hash = hash_password(password)
