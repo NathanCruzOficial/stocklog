@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session  # Tipo da sessão de banco injetada pelo Fas
 
 from app.core.security import (
     verify_password,  # Usa o verificador de senha compartilhado.
-    _create_access_token,  # Usa o criador de token compartilhado.
+    TokenManager,  # Usa o gerenciador de tokens compartilhado.
 )
 from app.db.session import get_db  # Abre e fecha a sessão de banco por requisição.
 from app.features.users.models import User  # Modelo ORM da conta global.
@@ -19,6 +19,7 @@ from app.features.users.schemas import (  # Valida os dados de entrada.
     UserLogin,
 )
 
+token_manager = TokenManager()
 auth_router = APIRouter(prefix="/auth", tags=["Auth"])
 
 
@@ -43,6 +44,20 @@ def login(user_login: UserLogin, db: Session = Depends(get_db)):
     if not user or not user.password_hash or not verify_password(user_login.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Credenciais inválidas.")
 
-    access_token = _create_access_token(user.id)
-    refresh_token = _create_access_token(user.id, expires_delta=60 * 24 * 7)  # 7 dias
+    access_token = token_manager._create_access_token(user.id)
+    refresh_token = token_manager._create_refresh_token(user.id)
     return {"access_token": access_token, "refresh_token": refresh_token, "token_type": "bearer"}
+
+@auth_router.post("/refresh")
+def refresh_token(refresh_token: str):
+    """Gera um novo token de acesso usando o token de atualização."""
+    try:
+        payload = token_manager._verify_access_token(refresh_token, expected_type="refresh")
+        user_id = payload.get("sub")
+        if user_id is None:
+            raise HTTPException(status_code=401, detail="Token inválido.")
+
+        new_access_token = token_manager._create_access_token(user_id)
+        return {"access_token": new_access_token, "token_type": "bearer"}
+    except ValueError as e:
+        raise HTTPException(status_code=401, detail=str(e))  # noqa: B904
